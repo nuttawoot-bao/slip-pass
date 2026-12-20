@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>อัปโหลดสลิปโอนเงิน</title>
+  <style>
+    body { font-family: sans-serif; max-width: 420px; margin: 40px auto; padding: 20px; background: #f5f5f5; }
+    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; }
+    input { width: 100%; padding: 10px; margin-top: 6px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
+    button { width: 100%; padding: 12px; margin-top: 18px; background: #007bff; color: #fff; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; }
+    button:disabled { background: #aaa; }
+    .status { margin-top: 16px; padding: 12px; border-radius: 6px; font-size: 14px; display: none; }
+    .pending { background: #fff3cd; color: #856404; }
+    .success { background: #d4edda; color: #155724; }
+    .rejected { background: #f8d7da; color: #721c24; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 style="margin-top:0;">แจ้งโอนเงิน</h2>
+    <label>รหัสออเดอร์ (Order ID)</label>
+    <input type="text" id="orderId" value="ORD001">
+
+    <label>ยอดเงินที่ต้องโอน (บาท)</label>
+    <input type="number" id="amount" value="100" step="0.01">
+
+    <label>แนบรูปสลิป</label>
+    <input type="file" id="slipFile" accept="image/*">
+
+    <button id="submitBtn" onclick="uploadSlip()">ส่งสลิปตรวจสอบ</button>
+    <div id="statusBox" class="status"></div>
+  </div>
+
+  <script>
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzrKVW4HrvTWwqvh6guuLkC2w0VWGVrzn8d_Y_vzf2jmUtEiBs0UFlzHmrHaybM0WV-/exec';
+    let pollTimer = null;
+
+    async function uploadSlip() {
+      const orderId = document.getElementById('orderId').value.trim();
+      const amount = document.getElementById('amount').value.trim();
+      const file = document.getElementById('slipFile').files[0];
+      const btn = document.getElementById('submitBtn');
+
+      if (!orderId || !amount || !file) {
+        alert('กรุณากรอกข้อมูลและเลือกไฟล์สลิปให้ครบ');
+        return;
+      }
+
+      btn.disabled = true;
+      showStatus('กำลังส่งสลิปและอ่านข้อความ (OCR)...', 'pending');
+
+      const base64 = await toBase64(file);
+      try {
+        const res = await fetch(WEB_APP_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            orderId,
+            amount: Number(amount),
+            imageBase64: base64,
+            mimeType: file.type
+          })
+        });
+        const data = await res.json();
+
+        if (data.ok) {
+          showStatus(`ส่งสลิปแล้ว (OCR อ่านยอดได้: ${data.ocrSummary.detectedAmount}) — รอแอดมินกดอนุมัติใน Telegram...`, 'pending');
+          startPolling(orderId);
+        } else {
+          showStatus('เกิดข้อผิดพลาด: ' + (data.error || data.message), 'rejected');
+          btn.disabled = false;
+        }
+      } catch (err) {
+        showStatus('เชื่อมต่อระบบไม่ได้: ' + err.message, 'rejected');
+        btn.disabled = false;
+      }
+    }
+
+    function startPolling(orderId) {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`${WEB_APP_URL}?orderId=${encodeURIComponent(orderId)}`);
+          const data = await res.json();
+          if (data.ok && data.status === 'SUCCESS') {
+            clearInterval(pollTimer);
+            showStatus('ชำระเงินสำเร็จ! แอดมินอนุมัติแล้ว', 'success');
+            document.getElementById('submitBtn').disabled = false;
+          } else if (data.ok && data.status === 'REJECTED') {
+            clearInterval(pollTimer);
+            showStatus('สลิปถูกปฏิเสธ กรุณาติดต่อแอดมิน', 'rejected');
+            document.getElementById('submitBtn').disabled = false;
+          }
+        } catch (e) {}
+      }, 5000);
+    }
+
+    function showStatus(msg, type) {
+      const box = document.getElementById('statusBox');
+      box.textContent = msg;
+      box.className = 'status ' + type;
+      box.style.display = 'block';
+    }
+
+    function toBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+      });
+    }
+  </script>
+</body>
+</html>
