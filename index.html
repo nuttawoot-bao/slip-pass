@@ -3,39 +3,133 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>อัปโหลดสลิปโอนเงิน</title>
+  <title>เข้าสู่ระบบ | Slip Pass</title>
   <style>
-    body { font-family: sans-serif; max-width: 420px; margin: 40px auto; padding: 20px; background: #f5f5f5; }
-    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-    .upload-box { display: block; margin-top: 12px; padding: 24px 16px; border: 2px dashed #007bff; border-radius: 8px; text-align: center; cursor: pointer; background: #f8fbff; color: #0056b3; font-weight: bold; }
-    .upload-box:hover { background: #eef6ff; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f1f5f9; padding: 20px; color: #1e293b; }
+    .card { width: 100%; max-width: 400px; background: #fff; padding: 32px 28px; border-radius: 16px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08); }
+    .brand { text-align: center; margin-bottom: 24px; }
+    .brand h2 { margin: 0 0 6px; font-size: 22px; color: #0f172a; }
+    .brand p { margin: 0; font-size: 14px; color: #64748b; }
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    .field input { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; outline: none; transition: border-color 0.2s; }
+    .field input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+    .btn { width: 100%; padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn:hover { background: #1d4ed8; }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-outline { background: transparent; color: #64748b; border: 1px solid #cbd5e1; padding: 6px 12px; font-size: 13px; width: auto; border-radius: 6px; cursor: pointer; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+    .upload-box { display: block; margin-top: 12px; padding: 24px 16px; border: 2px dashed #2563eb; border-radius: 10px; text-align: center; cursor: pointer; background: #f8fafc; color: #1d4ed8; font-weight: 600; }
     input[type="file"] { display: none; }
-    #preview { display: none; width: 100%; max-height: 320px; object-fit: contain; margin-top: 14px; border-radius: 8px; border: 1px solid #ddd; }
-    button { width: 100%; padding: 12px; margin-top: 16px; background: #007bff; color: #fff; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; }
-    button:disabled { background: #aaa; cursor: not-allowed; }
-    .status { margin-top: 16px; padding: 12px; border-radius: 6px; font-size: 14px; display: none; }
-    .pending { background: #fff3cd; color: #856404; }
-    .success { background: #d4edda; color: #155724; }
-    .rejected { background: #f8d7da; color: #721c24; }
+    #preview { display: none; width: 100%; max-height: 300px; object-fit: contain; margin-top: 14px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .status { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: 14px; display: none; }
+    .pending { background: #fef9c3; color: #854d0e; }
+    .success { background: #dcfce7; color: #166534; }
+    .rejected { background: #fee2e2; color: #991b1b; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h2 style="margin-top:0;">อัปโหลดสลิปโอนเงิน</h2>
 
-    <label class="upload-box" for="slipFile" id="uploadLabel">
-      แตะเพื่อเลือกรูปสลิป
-    </label>
+  <!-- หน้า Login -->
+  <div class="card" id="loginView">
+    <div class="brand">
+      <h2>Backoffice Login</h2>
+      <p>เข้าสู่ระบบเพื่ออัปโหลดและตรวจสอบสลิป</p>
+    </div>
+    <form onsubmit="handleLogin(event)">
+      <div class="field">
+        <label for="email">อีเมล (Email)</label>
+        <input type="email" id="email" placeholder="example@gmail.com" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="password">รหัสผ่าน (Password)</label>
+        <input type="password" id="password" placeholder="กรอกรหัสผ่าน" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn" id="loginBtn">เข้าสู่ระบบ</button>
+    </form>
+    <div id="loginStatus" class="status"></div>
+  </div>
+
+  <!-- หน้าอัปโหลดสลิป (แสดงหลัง Login ผ่าน) -->
+  <div class="card hidden" id="appView">
+    <div class="topbar">
+      <span>ผู้ใช้งาน: <strong id="userDisplay">-</strong></span>
+      <button class="btn-outline" onclick="logout()">ออกจากระบบ</button>
+    </div>
+    <h2 style="margin:0 0 8px; font-size:20px;">อัปโหลดสลิปโอนเงิน</h2>
+
+    <label class="upload-box" for="slipFile" id="uploadLabel">แตะเพื่อเลือกรูปสลิป</label>
     <input type="file" id="slipFile" accept="image/*" onchange="previewImage(event)">
     <img id="preview" alt="ตัวอย่างสลิป">
 
-    <button id="submitBtn" onclick="uploadSlip()" disabled>ส่งสลิป</button>
+    <button id="submitBtn" class="btn" style="margin-top:16px;" onclick="uploadSlip()" disabled>ส่งสลิป</button>
     <div id="statusBox" class="status"></div>
   </div>
 
   <script>
+    const LOGIN_API_URL = 'https://api.kssystem.pro/api/staff/login';
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxawE_zU9UkeiQSIwn6E89n3pPM7albHFToSKtFSXhbySGgmhwWlNMgnVo2AyzUzwgw/exec';
     let pollTimer = null;
+
+    window.onload = () => {
+      const savedUser = sessionStorage.getItem('slip_user');
+      if (savedUser) showApp(savedUser);
+    };
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const btn = document.getElementById('loginBtn');
+
+      btn.disabled = true;
+      showBox('loginStatus', 'กำลังตรวจสอบข้อมูล...', 'pending');
+
+      try {
+        const res = await fetch(LOGIN_API_URL, {
+          method: 'POST',
+          headers: {
+            'accept': 'application/json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.ok !== false && data.success !== false) {
+          const displayName = data.name || data.user?.name || data.staff?.name || data.data?.name || email;
+          sessionStorage.setItem('slip_user', displayName);
+          if (data.token || data.accessToken) {
+            sessionStorage.setItem('slip_token', data.token || data.accessToken);
+          }
+          showApp(displayName);
+        } else {
+          showBox('loginStatus', data.message || data.error || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'rejected');
+        }
+      } catch (err) {
+        showBox('loginStatus', 'เชื่อมต่อ API ไม่ได้: ' + err.message, 'rejected');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function showApp(userName) {
+      document.getElementById('userDisplay').textContent = userName;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+    }
+
+    function logout() {
+      sessionStorage.removeItem('slip_user');
+      sessionStorage.removeItem('slip_token');
+      if (pollTimer) clearInterval(pollTimer);
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('password').value = '';
+      document.getElementById('loginStatus').style.display = 'none';
+    }
 
     function previewImage(event) {
       const file = event.target.files[0];
@@ -49,28 +143,24 @@
         label.textContent = 'แตะเพื่อเลือกรูปสลิป';
         return;
       }
-
       const reader = new FileReader();
       reader.onload = (e) => {
         preview.src = e.target.result;
         preview.style.display = 'block';
       };
       reader.readAsDataURL(file);
-
       label.textContent = 'เปลี่ยนรูปสลิป (' + file.name + ')';
       btn.disabled = false;
     }
 
     async function uploadSlip() {
-      const fileInput = document.getElementById('slipFile');
-      const file = fileInput.files[0];
+      const file = document.getElementById('slipFile').files[0];
       const btn = document.getElementById('submitBtn');
-
       if (!file) return;
 
       const orderId = 'SLIP-' + Date.now();
       btn.disabled = true;
-      showStatus('กำลังย่อขนาดและส่งสลิป...', 'pending');
+      showBox('statusBox', 'กำลังย่อขนาดและส่งสลิป...', 'pending');
 
       try {
         const compressedBase64 = await compressImage(file, 800, 0.7);
@@ -87,14 +177,14 @@
 
         if (data.ok) {
           const detected = data.ocrSummary?.detectedAmount || '-';
-          showStatus(`ส่งสลิปแล้ว (ยอดที่อ่านได้: ${detected}) — รอตรวจสอบ...`, 'pending');
+          showBox('statusBox', `ส่งสลิปแล้ว (ยอดที่อ่านได้: ${detected}) — รอตรวจสอบ...`, 'pending');
           startPolling(orderId);
         } else {
-          showStatus('เกิดข้อผิดพลาด: ' + (data.error || data.message), 'rejected');
+          showBox('statusBox', 'เกิดข้อผิดพลาด: ' + (data.error || data.message), 'rejected');
           btn.disabled = false;
         }
       } catch (err) {
-        showStatus('เชื่อมต่อระบบไม่ได้: ' + err.message, 'rejected');
+        showBox('statusBox', 'เชื่อมต่อระบบไม่ได้: ' + err.message, 'rejected');
         btn.disabled = false;
       }
     }
@@ -116,8 +206,7 @@
             const canvas = document.createElement('canvas');
             canvas.width = width;
             canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
             resolve(canvas.toDataURL('image/jpeg', quality));
           };
           img.onerror = reject;
@@ -134,19 +223,19 @@
           const data = await res.json();
           if (data.ok && data.status === 'SUCCESS') {
             clearInterval(pollTimer);
-            showStatus('ตรวจสอบเรียบร้อยแล้ว', 'success');
+            showBox('statusBox', 'ตรวจสอบเรียบร้อยแล้ว', 'success');
             document.getElementById('submitBtn').disabled = false;
           } else if (data.ok && data.status === 'REJECTED') {
             clearInterval(pollTimer);
-            showStatus('สลิปถูกปฏิเสธ กรุณาติดต่อแอดมิน', 'rejected');
+            showBox('statusBox', 'สลิปถูกปฏิเสธ กรุณาติดต่อแอดมิน', 'rejected');
             document.getElementById('submitBtn').disabled = false;
           }
         } catch (e) {}
       }, 5000);
     }
 
-    function showStatus(msg, type) {
-      const box = document.getElementById('statusBox');
+    function showBox(id, msg, type) {
+      const box = document.getElementById(id);
       box.textContent = msg;
       box.className = 'status ' + type;
       box.style.display = 'block';
